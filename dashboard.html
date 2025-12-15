@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Parent Dashboard</title>
+<style>
+:root{
+  --accent:#0056b3;
+  --muted:#eef3f8;
+  --glass: rgba(255,255,255,0.85);
+}
+
+html,body{height:100%;margin:0;font-family:"Segoe UI",Arial,sans-serif;background:url('images.jpg') center/cover no-repeat fixed;}
+body::before{content:"";position:fixed;inset:0;background:rgba(255,255,255,0.20);backdrop-filter:blur(7px);z-index:-1;}
+
+.sidebar{
+  position:fixed;left:0;top:0;width:240px;height:100vh;
+  background:linear-gradient(180deg,#ffffff,#f7f9fc);
+  box-shadow:2px 0 14px rgba(0,0,0,0.08);padding:18px 12px;overflow-y:auto;
+}
+.logo-box{text-align:center;margin-bottom:10px;}
+.logo-box img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid #fff;}
+.logo-box h2{margin:10px 0 0;font-size:16px;color:var(--accent);font-weight:700;}
+.sidebar .section-title{font-size:13px;color:#666;margin:18px 12px 6px;}
+.menu-item{padding:10px 14px;margin:6px 8px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:10px;color:#222;}
+.menu-item:hover{background:rgba(0,86,179,0.06);color:var(--accent);}
+
+.sidebar-list{display:flex;flex-direction:column;gap:6px;padding:6px;margin-bottom:6px;}
+.sidebar-list .menu-item.selected{background:rgba(0,86,179,0.08);color:var(--accent);border-left:4px solid var(--accent);padding-left:10px;}
+
+.topbar{margin-left:240px;padding:16px 28px;background:rgba(255, 255, 255, 0.95);display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,0.06);}
+.topbar h1{margin:0;font-size:20px;color:var(--accent);}
+.topbar .right {display:flex;align-items:center;gap:12px;}
+
+.container{margin-left:240px;padding:20px 36px 80px;max-width:1200px;}
+.info-card{background:var(--glass);padding:18px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,0.06);border-left:6px solid #ffbb00;margin-bottom:18px;}
+.info-card h3{margin:0 0 8px 0;color:#333;}
+.ads-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px;}
+.course-ad{background:rgba(255,255,255,0.95);border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.06);border-left:6px solid transparent;transition:transform .18s,box-shadow .18s;}
+.course-ad.selected{border-left:6px solid var(--accent);transform:translateY(-4px);box-shadow:0 12px 28px rgba(0,0,0,0.12);}
+.course-ad img{width:90px;height:90px;object-fit:cover;border-radius:10px;margin-bottom:8px;}
+.course-ad span{font-weight:600;text-align:center;font-size:13px;color:#333;}
+
+.search-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.search-bar{display:flex;flex:1;max-width:880px;margin:0 auto;border-radius:12px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,0.06);}
+.search-bar input{flex:1;padding:14px 16px;border:0;background:rgba(255,255,255,0.6);outline:none;font-size:15px;}
+.search-bar button{padding:12px 22px;background:rgba(0,86,179,0.95);color:#fff;border:0;cursor:pointer;font-weight:600;}
+
+.suggestions{position:relative;}
+.suggest-list{position:absolute;top:48px;left:0;width:100%;max-height:260px;overflow:auto;background:#fff;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,0.12);z-index:50;display:none;}
+.suggest-list div{padding:10px 12px;cursor:pointer;border-bottom:1px solid #f1f1f1;}
+.suggest-list div:hover{background:#f6f8fb;color:var(--accent);}
+
+.filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px auto 18px;max-width:1000px;}
+.filter-chip{background:rgba(0,0,0,0.04);padding:8px 12px;border-radius:20px;font-size:13px;color:#333;cursor:pointer;}
+.filter-chip.active{background:rgba(0,86,179,0.09);color:var(--accent);font-weight:700;border:1px solid rgba(0,86,179,0.06);}
+
+.student-list{display:flex;flex-direction:column;gap:14px;}
+.student{background:rgba(255,255,255,0.96);padding:14px;border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,0.06);display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;}
+.student .head{flex:1;min-width:220px;}
+.student .head h3{margin:0;color:var(--accent);font-size:18px;}
+.student .meta{color:#666;font-size:13px;margin-top:6px;}
+.student .tables{flex:1;min-width:320px;}
+.table{width:100%;border-collapse:collapse;margin-top:6px;}
+.table th,.table td{padding:8px;border-bottom:1px solid #eee;text-align:center;font-size:14px;}
+.table th{background:var(--muted);font-weight:700;}
+.no-result{padding:18px;text-align:center;color:#666;background:rgba(255,255,255,0.9);border-radius:10px;}
+
+.modal-bg{position:fixed;inset:0;display:none;justify-content:center;align-items:center;background:rgba(0,0,0,0.55);z-index:2000;}
+.modal-box{background:#fff;padding:20px;border-radius:12px;max-width:520px;width:92%;box-shadow:0 12px 32px rgba(0,0,0,0.2);text-align:center;}
+.modal-actions{display:flex;gap:10px;justify-content:center;margin-top:14px;}
+.btn{padding:10px 14px;border-radius:8px;border:0;cursor:pointer;}
+.btn.primary{background:var(--accent);color:#fff;}
+.btn.ghost{background:#f1f3f6;color:#333;}
+.btn.danger{background:#dc3545;color:#fff;}
+</style>
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+  <div class="logo-box">
+    <img src="school.png" alt="School Logo" id="schoolLogo">
+    <h2>Lyceum Parent Portal</h2>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="section-title">Courses</div>
+    <div class="sidebar-list" id="sidebarCourses"></div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="section-title">Year Level</div>
+    <div class="sidebar-list" id="sidebarYears"></div>
+  </div>
+
+  <div style="height:20px"></div>
+  <div class="menu-item" onclick="openMap()">📍 View Map</div>
+  <div class="menu-item" onclick="openFB()">✉ Contact</div>
+  <div class="menu-item" onclick="openLogoutPane()">➜ Logout</div>
+</div>
+
+<div class="topbar">
+  <h1 id="welcome">Welcome!</h1>
+  <div class="right">
+    <div id="userMini" style="font-size:14px;color:#ffffff;"></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="info-card" id="infoCard">
+    <h3>Parent Portal Information</h3>
+    <p>Welcome to the Lyceum Parent Portal. Use the course cards below or the sidebar to filter students by course and year. Use the search box to quickly find a student by name.</p>
+  </div>
+
+  <div class="ads-grid" id="courseCards" aria-hidden="false"></div>
+
+  <div class="search-row">
+    <div class="search-bar" style="flex:1">
+      <input id="searchInput" placeholder="Search student by name...">
+      <button id="searchBtn">Search</button>
+    </div>
+    <div style="width:220px;display:flex;gap:8px;align-items:center;justify-content:flex-end">
+      <div id="filterRow" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+    </div>
+  </div>
+
+  <div class="suggestions" style="max-width:880px;margin:0 auto;position:relative">
+    <div id="suggestList" class="suggest-list"></div>
+  </div>
+
+  <div class="student-list" id="studentList"></div>
+</div>
+
+<div id="popup" class="modal-bg">
+  <div class="modal-box">
+    <h2>👋 Welcome to the Lyceum Parent Portal!</h2>
+    <p>This dashboard gives you real-time access to your child's academic performance, tuition balance, payment status, and important school updates.</p>
+    <p>Use the course and year-level filters to narrow results. Click Proceed to continue.</p>
+    <div class="modal-actions">
+      <button class="btn primary" onclick="closePopup()">Proceed</button>
+    </div>
+  </div>
+</div>
+
+<div id="logoutPane" class="modal-bg">
+  <div class="modal-box">
+    <h3>Are you sure you want to log out?</h3>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeLogoutPane()">Cancel</button>
+      <button class="btn danger" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COURSES = [
+  'All Courses',
+  'BS Criminology',
+  'BS Tourism Management',
+  'BS Information Systems',
+  'BS Accountancy',
+  'BS Psychology',
+  'BTLEd',
+  'BECEd'
+];
+
+const YEARS = ['All Years','1st Year','2nd Year','3rd Year','4th Year'];
+
+let students = [];
+let selectedCourse = 'All Courses';
+let selectedYear = 'All Years';
+
+const welcomeEl = document.getElementById('welcome');
+const userMini = document.getElementById('userMini');
+const sidebarCourses = document.getElementById('sidebarCourses');
+const sidebarYears = document.getElementById('sidebarYears');
+const courseCards = document.getElementById('courseCards');
+const studentList = document.getElementById('studentList');
+const suggestList = document.getElementById('suggestList');
+const searchInput = document.getElementById('searchInput');
+const searchBtn = document.getElementById('searchBtn');
+const popup = document.getElementById('popup');
+const logoutPane = document.getElementById('logoutPane');
+
+function initUI(){
+  const currentUser = localStorage.getItem('currentUser') || 'Parent';
+  welcomeEl.innerText = `Welcome, ${currentUser}!`;
+  userMini.innerText = currentUser;
+
+  buildSidebarCourses();
+  buildSidebarYears();
+  buildCourseCards();
+  updateFilterRow();
+  loadStudents();
+
+  if(!sessionStorage.getItem('popupShown')){
+    popup.style.display = 'flex';
+    sessionStorage.setItem('popupShown','1');
+  }
+}
+
+function buildSidebarCourses(){
+  sidebarCourses.innerHTML = '';
+  COURSES.forEach(c=>{
+    const d = document.createElement('div');
+    d.className = 'menu-item' + (c===selectedCourse ? ' selected':'');
+    d.innerText = c;
+    d.onclick = ()=>{ selectedCourse = c; highlightSidebarCourses(); highlightCourseCards(); updateFilterRow(); renderStudents(); }
+    sidebarCourses.appendChild(d);
+  });
+  highlightSidebarCourses();
+}
+
+function buildSidebarYears(){
+  sidebarYears.innerHTML = '';
+  YEARS.forEach(y=>{
+    const d = document.createElement('div');
+    d.className = 'menu-item' + (y===selectedYear ? ' selected':'');
+    d.innerText = y;
+    d.onclick = ()=>{ selectedYear = y; updateYearSidebar(); updateFilterRow(); renderStudents(); }
+    sidebarYears.appendChild(d);
+  });
+  updateYearSidebar();
+}
+
+function buildCourseCards(){
+  courseCards.innerHTML = '';
+  COURSES.slice(1).forEach(c=>{
+    const el = document.createElement('div');
+    el.className = 'course-ad' + (c===selectedCourse ? ' selected':'');
+    el.dataset.course = c;
+    const img = document.createElement('img');
+    const slug = c.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    img.src = `course-${slug}.png`;
+    img.alt = c;
+    el.appendChild(img);
+    const span = document.createElement('span');
+    span.innerText = c;
+    el.appendChild(span);
+    el.onclick = ()=>{
+      selectedCourse = (selectedCourse === c) ? 'All Courses' : c;
+      highlightCourseCards();
+      highlightSidebarCourses();
+      updateFilterRow();
+      renderStudents();
+    };
+    courseCards.appendChild(el);
+  });
+  highlightCourseCards();
+}
+
+function highlightSidebarCourses(){
+  document.querySelectorAll('#sidebarCourses .menu-item').forEach(mi=>{
+    mi.classList.toggle('selected', mi.innerText === selectedCourse);
+  });
+}
+function highlightCourseCards(){
+  document.querySelectorAll('.course-ad').forEach(card=>{
+    card.classList.toggle('selected', card.dataset.course === selectedCourse);
+  });
+}
+function updateYearSidebar(){
+  document.querySelectorAll('#sidebarYears .menu-item').forEach(mi=>{
+    mi.classList.toggle('selected', mi.innerText === selectedYear);
+  });
+}
+
+function updateFilterRow(){
+  const fr = document.getElementById('filterRow');
+  fr.innerHTML = '';
+  const cchip = document.createElement('div');
+  cchip.className = 'filter-chip' + (selectedCourse!=='All Courses' ? ' active':'');
+  cchip.innerText = selectedCourse;
+  cchip.onclick = ()=>{
+    selectedCourse = 'All Courses';
+    buildSidebarCourses();
+    highlightCourseCards();
+    updateFilterRow();
+    renderStudents();
+  };
+  fr.appendChild(cchip);
+  const ychip = document.createElement('div');
+  ychip.className = 'filter-chip' + (selectedYear!=='All Years' ? ' active':'');
+  ychip.innerText = selectedYear;
+  ychip.onclick = ()=>{
+    selectedYear = 'All Years';
+    updateYearSidebar();
+    updateFilterRow();
+    renderStudents();
+  };
+  fr.appendChild(ychip);
+}
+
+function loadStudents(){
+  fetch('../../backend/get_students.php')
+    .then(r=>r.json())
+    .then(data=>{
+      students = Array.isArray(data) ? data : [];
+      renderStudents();
+    })
+    .catch(err=>{
+      console.error('Failed to load students',err);
+      students = [];
+      renderStudents();
+    });
+}
+
+function renderStudents(){
+  const q = searchInput.value.trim().toLowerCase();
+  const list = studentList;
+  list.innerHTML = '';
+
+  let items = students.slice();
+
+  if(selectedCourse !== 'All Courses'){
+    items = items.filter(s => (s.course||'').toLowerCase() === selectedCourse.toLowerCase());
+  }
+  if(selectedYear !== 'All Years'){
+    items = items.filter(s => (s.year_level||'').toLowerCase() === selectedYear.toLowerCase());
+  }
+  if(q){
+    items = items.filter(s => (s.name||'').toLowerCase().includes(q));
+  }
+
+  if(items.length === 0){
+    list.innerHTML = '<div class="no-result">No students found.</div>';
+    return;
+  }
+
+  items.forEach(s=>{
+    const div = document.createElement('div');
+    div.className = 'student';
+    div.innerHTML = `
+      <div class="head">
+        <h3>${escapeHtml(s.name)}</h3>
+        <div class="meta">${escapeHtml(s.course||'')}<br><small>${escapeHtml(s.year_level||'')} • ${escapeHtml(s.semester||'')}</small></div>
+      </div>
+      <div class="tables">
+        <table class="table"><tr><th>Prelim</th><th>Midterm</th><th>Final</th></tr>
+        <tr><td>${s.prelim ?? ''}</td><td>${s.midterm ?? ''}</td><td>${s.final ?? ''}</td></tr></table>
+
+        <table class="table" style="margin-top:10px"><tr><th>Tuition</th><th>Status</th><th>Due</th></tr>
+        <tr><td>${escapeHtml(s.tuition_amount||'')}</td><td>${escapeHtml(s.tuition_status||'')}</td><td>${escapeHtml(s.due_date||'')}</td></tr></table>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+searchInput.addEventListener('input', ()=>{
+  const q = searchInput.value.trim().toLowerCase();
+  if(!q){ suggestList.style.display='none'; return; }
+  let items = students.slice();
+  if(selectedCourse !== 'All Courses') items = items.filter(s => (s.course||'').toLowerCase() === selectedCourse.toLowerCase());
+  if(selectedYear !== 'All Years') items = items.filter(s => (s.year_level||'').toLowerCase() === selectedYear.toLowerCase());
+  const matches = items.filter(s => (s.name||'').toLowerCase().includes(q)).slice(0,10);
+  if(matches.length===0){ suggestList.style.display='none'; return; }
+  suggestList.innerHTML = '';
+  matches.forEach(m=>{
+    const d = document.createElement('div');
+    d.innerText = m.name;
+    d.onclick = ()=>{ searchInput.value = m.name; suggestList.style.display='none'; renderStudents(); };
+    suggestList.appendChild(d);
+  });
+  suggestList.style.display = 'block';
+});
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('.suggestions') && !e.target.closest('.search-bar')) suggestList.style.display='none';
+});
+
+searchBtn.addEventListener('click', ()=>{ suggestList.style.display='none'; renderStudents(); });
+searchInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); suggestList.style.display='none'; renderStudents(); } });
+
+function escapeHtml(s){ if(s===null||s===undefined) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function openMap(){ window.open('https://url-shortener.me/32XX','_blank'); }
+function openFB(){ window.open('https://www.facebook.com/lyceumsanpablo/','_blank'); }
+
+function openLogoutPane(){ logoutPane.style.display='flex'; }
+function closeLogoutPane(){ logoutPane.style.display='none'; }
+function logout() {
+    fetch("../../backend/logout.php", {
+        method: "POST"
+    })
+    .then(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+        window.location.href = "index.html";
+    })
+    .catch(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+        window.location.href = "index.html";
+    });
+}
+
+
+function closePopup(){ popup.style.display='none'; }
+
+initUI();
+</script>
+</body>
+</html>
+
+
+
+
+
+

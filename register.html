@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register - Student System</title>
+
+<style>
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: url('images.jpg') no-repeat center center fixed;
+    background-size: cover;
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+body::before {
+    content: "";
+    position: fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    backdrop-filter: blur(6px);
+    z-index:-1;
+}
+
+.box {
+    background: rgba(255,255,255,0.95);
+    padding: 35px 30px;
+    border-radius: 12px;
+    width: 360px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    text-align: center;
+}
+
+h2 { margin-bottom: 25px; color: #007bff; font-weight: 600; }
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 16px;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 6px;
+    border: none;
+    background: linear-gradient(90deg, #28a745, #1e7e34);
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+a { color:#007bff; cursor:pointer; }
+
+.error { margin-top:10px; color:red; }
+.success { margin-top:10px; color:green; }
+</style>
+</head>
+
+<body>
+
+<div class="box">
+    <img src="school.png" alt="School Logo" width="80">
+    <h2>Create Account</h2>
+
+    <input type="text" id="username" placeholder="Username">
+    <input type="email" id="email" placeholder="School Email (e.g. name_lstu@mstip.edu.ph)">
+    <input type="password" id="password" placeholder="Password">
+
+    <button onclick="registerUser()">Register</button>
+
+    <p>Already have an account?
+        <a href="index.html">Login here</a>
+    </p>
+
+    <div id="message"></div>
+</div>
+
+<script>
+function registerUser() {
+    const username = document.getElementById("username").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const msg = document.getElementById("message");
+
+    msg.innerHTML = "";
+
+    if (!username || !email || !password) {
+        msg.innerHTML = "<p class='error'>Please fill all fields.</p>";
+        return;
+    }
+
+    if (!email.endsWith("@mstip.edu.ph")) {
+        msg.innerHTML = "<p class='error'>Email must be a valid school email (@mstip.edu.ph)</p>";
+        return;
+    }
+
+    fetch("../../backend/register.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `username=${encodeURIComponent(username)}&email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (!data.success) {
+            msg.innerHTML = `<p class='error'>${data.message}</p>`;
+        } else {
+            msg.innerHTML = `<p class='success'>${data.message}</p>`;
+
+            setTimeout(() => {
+                window.location.href = "index.html";
+            }, 1500);
+        }
+    })
+    .catch(() => {
+        msg.innerHTML = "<p class='error'>Server connection error.</p>";
+    });
+}
+</script>
+
+</body>
+</html>

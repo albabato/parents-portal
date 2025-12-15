@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Admin Dashboard - Students</title>
+
+<style>
+body { font-family: 'Segoe UI', Arial, sans-serif; margin:0; background:#eef2f7; }
+
+header {
+    background: linear-gradient(90deg,#f8f8f8,#65c4f4);
+    padding:16px 24px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 4px 10px rgba(0,0,0,0.2);
+}
+.header-left { display:flex; align-items:center; gap:14px; }
+.school-logo { width:48px; border-radius:50%; }
+
+.hamburger { font-size:26px; cursor:pointer; }
+
+.course-menu {
+    position:fixed; top:0; left:-260px;
+    width:260px; height:100vh;
+    background:white;
+    box-shadow:3px 0 10px rgba(0,0,0,0.3);
+    padding:20px;
+    transition:0.3s ease;
+    z-index:2000;
+}
+.course-item {
+    padding:12px; margin:5px 0;
+    background:#f4f4f4; border-radius:6px;
+    cursor:pointer; transition:0.2s;
+}
+.course-item:hover { background:#65c4f4; color:white; }
+
+.container {
+    max-width:1100px; margin:22px auto;
+    background:#fff; padding:18px;
+    border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.08);
+}
+
+.controls { display:flex; gap:8px; margin-bottom:12px; }
+.controls input { flex:1; padding:10px; border-radius:6px; border:1px solid #ccc; }
+.add-btn, .reset-btn {
+    padding:10px 14px; border:none; border-radius:6px;
+    color:white; cursor:pointer;
+}
+.add-btn { background:#28a745; }
+.reset-btn { background:#888; }
+
+.table { width:100%; border-collapse:collapse; }
+.table th, .table td {
+    padding:10px; border-bottom:1px solid #eee; text-align:center;
+}
+.table th { background:#f1f5fb; }
+
+.action-btn {
+    padding:6px 10px; border-radius:6px;
+    color:white; border:none; cursor:pointer;
+}
+.edit-btn { background:#ffb400; }
+.delete-btn { background:#dc3545; }
+
+.modal {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,0.45);
+    justify-content:center; align-items:center;
+    z-index:3000;
+}
+.modal .card {
+    background:white; padding:18px;
+    width:420px; border-radius:10px;
+}
+.card input, .card select {
+    width:100%; padding:10px; margin:6px 0;
+    border-radius:6px; border:1px solid #ccc;
+}
+
+.logout-popup-bg {
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.5);
+    display:none; justify-content:center; align-items:center;
+    z-index:4000;
+}
+.logout-popup { background:white; padding:25px; width:360px; border-radius:10px; text-align:center; }
+.logout-buttons { display:flex; gap:10px; }
+.confirm-btn { background:#dc3545; color:white; flex:1; }
+.cancel-btn { background:#777; color:white; flex:1; }
+</style>
+</head>
+
+<body>
+
+<div id="courseMenu" class="course-menu">
+    <h2>Select Course</h2>
+
+    <div class="course-item" onclick="filterCourse('')">All Courses</div>
+    <div class="course-item" onclick="filterCourse('BS Criminology')">BS Criminology</div>
+    <div class="course-item" onclick="filterCourse('BS Tourism Management')">BS Tourism Management</div>
+    <div class="course-item" onclick="filterCourse('BS Information Systems')">BS Information Systems</div>
+    <div class="course-item" onclick="filterCourse('BS Accountancy')">BS Accountancy</div>
+    <div class="course-item" onclick="filterCourse('BS Psychology')">BS Psychology</div>
+    <div class="course-item" onclick="filterCourse('BTLEd')">BTLEd</div>
+    <div class="course-item" onclick="filterCourse('BECEd')">BECEd</div>
+</div>
+
+<header>
+    <div class="header-left">
+        <span class="hamburger" onclick="toggleMenu()">☰</span>
+        <img src="school.png" class="school-logo">
+        <h1>Admin Dashboard</h1>
+    </div>
+    <button class="reset-btn" onclick="openLogout()">Logout</button>
+</header>
+
+<div class="container">
+    <div class="controls">
+        <input type="search" id="searchInput" placeholder="Search student..." oninput="renderTable()">
+        <button class="reset-btn" onclick="resetFilter()">Reset Filter</button>
+        <button class="add-btn" onclick="openAddModal()">+ Add</button>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>#</th><th>Name</th><th>Course</th><th>Year</th><th>Semester</th>
+                <th>Prelim</th><th>Midterm</th><th>Final</th>
+                <th>Tuition</th><th>Status</th><th>Due</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<div id="studentModal" class="modal">
+    <div class="card">
+        <h3 id="modalTitle">Add Student</h3>
+
+        <input id="s_name" placeholder="Full Name">
+        <input id="s_year_level" placeholder="Year Level (e.g. 1st Year)">
+
+        <select id="s_course">
+            <option value="">Select Course</option>
+            <option>BS Criminology</option>
+            <option>BS Tourism Management</option>
+            <option>BS Information Systems</option>
+            <option>BS Accountancy</option>
+            <option>BS Psychology</option>
+            <option>BTLEd</option>
+            <option>BECEd</option>
+        </select>
+
+        <select id="s_year_level">
+            <option value="">Select Year Level</option>
+            <option>1st Year</option>
+            <option>2nd Year</option>
+            <option>3rd Year</option>
+            <option>4th Year</option>
+        </select>
+
+        <input id="s_semester" placeholder="Semester (e.g., 2nd Semester)">
+        <input id="s_prelim" type="number" placeholder="Prelim">
+        <input id="s_midterm" type="number" placeholder="Midterm">
+        <input id="s_final" type="number" placeholder="Final">
+        <input id="s_tuition_amount" placeholder="Tuition Amount">
+
+        <select id="s_tuition_status">
+            <option value="Paid">Paid</option>
+            <option value="Unpaid">Unpaid</option>
+        </select>
+
+        <input id="s_due_date" type="date">
+
+        <button type="button" onclick="saveStudent()">Save</button>
+        <button onclick="closeModal()" style="background:#777;">Cancel</button>
+    </div>
+</div>
+
+<div id="logoutPopup" class="logout-popup-bg">
+    <div class="logout-popup">
+        <h3>Are you sure you want to logout?</h3>
+        <div class="logout-buttons">
+            <button class="cancel-btn" onclick="closeLogout()">Cancel</button>
+            <button class="confirm-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_BASE = "../../backend";   
+
+let students = [];
+let editingId = null;
+let courseFilter = "";
+
+function toggleMenu(){
+    const m = document.getElementById("courseMenu");
+    m.style.left = (m.style.left === "0px") ? "-260px" : "0px";
+}
+
+function filterCourse(c){
+    courseFilter = c;
+    toggleMenu();
+    renderTable();
+}
+
+function resetFilter(){
+    document.getElementById("searchInput").value = "";
+    courseFilter = "";
+    renderTable();
+}
+
+window.onload = loadStudents;
+
+function loadStudents(){
+    fetch(`${API_BASE}/get_students.php`)
+        .then(res => res.json())
+        .then(data => {
+            students = data;
+            renderTable();
+        })
+        .catch(err => console.error("Load error:", err));
+}
+
+function renderTable(){
+    const search = document.getElementById("searchInput").value.toLowerCase();
+    const tbody = document.getElementById("tableBody");
+    tbody.innerHTML = "";
+
+    students
+        .filter(s => s.name.toLowerCase().includes(search))
+        .filter(s => courseFilter === "" || s.course === courseFilter)
+        .forEach((s, i) => {
+            tbody.innerHTML += `
+            <tr>
+                <td>${i+1}</td>
+                <td>${s.name}</td>
+                <td>${s.course}</td>
+                <td>${s.year_level}</td>
+                <td>${s.semester}</td>
+                <td>${s.prelim}</td>
+                <td>${s.midterm}</td>
+                <td>${s.final}</td>
+                <td>${s.tuition_amount}</td>
+                <td>${s.tuition_status}</td>
+                <td>${s.due_date}</td>
+                <td>
+                    <button class="action-btn edit-btn" onclick="openEditModal(${s.id})">Edit</button>
+                    <button class="action-btn delete-btn" onclick="deleteStudent(${s.id})">Delete</button>
+                </td>
+            </tr>`;
+        });
+}
+
+function openAddModal(){
+    editingId = null;
+    document.getElementById("modalTitle").innerText = "Add Student";
+    document.getElementById("studentModal").style.display = "flex";
+}
+
+function closeModal(){
+    document.getElementById("studentModal").style.display = "none";
+}
+
+function openEditModal(id){
+    editingId = id;
+    const s = students.find(x => x.id === id);
+
+    document.getElementById("s_name").value = s.name;
+    document.getElementById("s_course").value = s.course;
+    document.getElementById("s_year_level").value = s.year_level;
+    document.getElementById("s_semester").value = s.semester;
+    document.getElementById("s_prelim").value = s.prelim;
+    document.getElementById("s_midterm").value = s.midterm;
+    document.getElementById("s_final").value = s.final;
+    document.getElementById("s_tuition_amount").value = s.tuition_amount;
+    document.getElementById("s_tuition_status").value = s.tuition_status;
+    document.getElementById("s_due_date").value = s.due_date;
+
+    document.getElementById("studentModal").style.display = "flex";
+}
+
+function saveStudent() {
+    const formData = new URLSearchParams();
+    formData.append("name", document.getElementById("s_name").value);
+    formData.append("course", document.getElementById("s_course").value);
+    formData.append("year_level", document.getElementById("s_year_level").value);
+    formData.append("semester", document.getElementById("s_semester").value);
+    formData.append("prelim", document.getElementById("s_prelim").value);
+    formData.append("midterm", document.getElementById("s_midterm").value);
+    formData.append("final", document.getElementById("s_final").value);
+    formData.append("tuition_amount", document.getElementById("s_tuition_amount").value);
+    formData.append("tuition_status", document.getElementById("s_tuition_status").value);
+    formData.append("due_date", document.getElementById("s_due_date").value);
+
+    fetch("../../backend/add_student.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData.toString()
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (!data.success) {
+            alert(data.message);
+            return;
+        }
+        closeModal();
+        loadStudents(); 
+    })
+    .catch(() => alert("Server error"));
+}
+
+function deleteStudent(id){
+    if(!confirm("Delete this student?")) return;
+
+    fetch(`${API_BASE}/delete_student.php`, {
+        method:"POST",
+        headers:{ "Content-Type":"application/x-www-form-urlencoded" },
+        body:"id="+id
+    })
+    .then(r=>r.json())
+    .then(res=>{
+        if(res.success) loadStudents();
+        else alert("Delete failed");
+    });
+}
+
+function openLogout(){
+    document.getElementById("logoutPopup").style.display="flex";
+}
+
+function closeLogout(){
+    document.getElementById("logoutPopup").style.display="none";
+}
+
+function logout(){
+    fetch(`${API_BASE}/logout.php`)
+        .then(()=>{
+            localStorage.clear();
+            sessionStorage.clear();
+            window.location.href = "index.html";
+        });
+}
+</script>
+</body>
+</html>
+
+
+
+
